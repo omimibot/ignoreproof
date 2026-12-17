@@ -24,8 +24,15 @@ jobs:
           cache: false
       - name: Verify dependencies and formatting
         run: |
-          test "$(go list -m all | tr -d '\r')" = "github.com/omimibot/ignoreproof"
-          test -z "$(gofmt -l . | tr -d '\r')"
+          mods="$(go list -m all | tr -d '\r')"
+          echo "Modules: $mods"
+          test "$mods" = "github.com/omimibot/ignoreproof"
+          unfmt="$(gofmt -l . | tr -d '\r')"
+          if [ -n "$unfmt" ]; then
+            echo "Unformatted files:"
+            echo "$unfmt"
+            exit 1
+          fi
       - run: go vet ./...
       - run: go test -race -cover ./...
       - name: Smoke test reports
