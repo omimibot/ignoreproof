@@ -1,0 +1,6 @@
+/ignoreproof
+/ignoreproof.exe
+/dist/
+*.test
+*.out
+*.sarif

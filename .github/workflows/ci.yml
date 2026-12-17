@@ -1,0 +1,48 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        go: ['1.22', '1.24']
+        include:
+          - os: macos-15
+            go: '1.24'
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify dependencies and formatting
+        run: |
+          test "$(go list -m all)" = "github.com/omimibot/ignoreproof"
+          test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - name: Smoke test reports
+        run: |
+          go build -o ignoreproof.exe ./cmd/ignoreproof
+          mkdir fixture
+          echo '.env' > fixture/.gitignore
+          echo '.env' > fixture/.dockerignore
+          ./ignoreproof.exe check fixture --format json --fail-on none --output report.json
+          ./ignoreproof.exe check fixture --format sarif --fail-on none --output report.sarif
+          PY=$(command -v python3 || command -v python)
+          "$PY" - <<'PY'
+          import json
+          report = json.load(open("report.json"))
+          assert report["schema_version"] == "1.0"
+          assert any(f["id"] == "IGN-001" for f in report["findings"])
+          sarif = json.load(open("report.sarif"))
+          assert sarif["version"] == "2.1.0"
+          assert any(r["ruleId"] == "IGN-003" for r in sarif["runs"][0]["results"])
+          PY
