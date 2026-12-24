@@ -19,7 +19,7 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir dist
-          for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
+          for target in linux/amd64 linux/arm64 windows/amd64; do
             export GOOS="${target%/*}" GOARCH="${target#*/}"
             file="dist/ignoreproof-${GOOS}-${GOARCH}"
             if [ "$GOOS" = windows ]; then file="$file.exe"; fi
